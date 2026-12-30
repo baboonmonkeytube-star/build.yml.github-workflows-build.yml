@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الاستعداد لرمضان - تجربة ثلاثية الأبعاد</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Tajawal & Amiri -->
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                        serif: ['Amiri', 'serif'],
+                    },
+                    colors: {
+                        ramadan: {
+                            gold: '#D4AF37',
+                            goldLight: '#F4D06F',
+                            navy: '#0B132B',
+                            night: '#1C2541',
+                            teal: '#3A506B',
+                            glow: '#FFD166'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #070B19;
+            color: #f8fafc;
+        }
+
+        /* 3D Canvas Container */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        /* Glassmorphism UI Overlay */
+        .glass-panel {
+            background: rgba(11, 19, 43, 0.55);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(212, 175, 55, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        .gold-text-glow {
+            text-shadow: 0 0 15px rgba(212, 175, 55, 0.5);
+        }
+
+        /* Custom Scrollbar for Task Panel */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(212, 175, 55, 0.5);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased select-none">
+
+    <!-- 3D Scene Canvas -->
+    <div id="canvas-container"></div>
+
+    <!-- Main UI Layer -->
+    <div class="relative z-10 w-full h-full pointer-events-none flex flex-col justify-between p-4 sm:p-6 md:p-8">
+        
+        <!-- Top Header & Countdown -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <!-- Brand / Title -->
+            <div class="glass-panel rounded-2xl px-5 py-3 pointer-events-auto flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-ramadan-gold to-ramadan-goldLight flex items-center justify-center text-ramadan-navy shadow-lg shadow-ramadan-gold/20">
+                    <!-- Crescent Icon SVG -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-serif text-xl sm:text-2xl font-bold text-ramadan-goldLight gold-text-glow">الاستعداد لرمضان</h1>
+                    <p class="text-xs text-slate-300">تجربة ثلاثية الأبعاد متكاملة</p>
+                </div>
+            </div>
+
+            <!-- Countdown Timer -->
+            <div class="glass-panel rounded-2xl px-5 py-3 pointer-events-auto w-full md:w-auto">
+                <p class="text-xs text-ramadan-goldLight text-center mb-2 font-medium">العد التنازلي المتوقع لشهر رمضان المبارك</p>
+                <div class="flex justify-center gap-3 sm:gap-5 text-center" id="countdown">
+                    <div class="flex flex-col">
+                        <span id="days" class="text-2xl sm:text-3xl font-bold text-white font-mono">00</span>
+                        <span class="text-[11px] text-slate-300">يوم</span>
+                    </div>
+                    <span class="text-2xl font-bold text-ramadan-gold">:</span>
+                    <div class="flex flex-col">
+                        <span id="hours" class="text-2xl sm:text-3xl font-bold text-white font-mono">00</span>
+                        <span class="text-[11px] text-slate-300">ساعة</span>
+                    </div>
+                    <span class="text-2xl font-bold text-ramadan-gold">:</span>
+                    <div class="flex flex-col">
+                        <span id="minutes" class="text-2xl sm:text-3xl font-bold text-white font-mono">00</span>
+                        <span class="text-[11px] text-slate-300">دقيقة</span>
+                    </div>
+                    <span class="text-2xl font-bold text-ramadan-gold">:</span>
+                    <div class="flex flex-col">
+                        <span id="seconds" class="text-2xl sm:text-3xl font-bold text-ramadan-goldLight font-mono">00</span>
+                        <span class="text-[11px] text-slate-300">ثانية</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Section: Controls & Interactive Panels -->
+        <div class="flex flex-col lg:flex-row justify-between items-end gap-4 mt-auto">
+            
+            <!-- Daily Dua / Quote Card -->
+            <div class="glass-panel rounded-2xl p-4 sm:p-5 pointer-events-auto w-full lg:max-w-md transition-all duration-300">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-ramadan-gold bg-ramadan-gold/10 px-2.5 py-1 rounded-full border border-ramadan-gold/30">دعاء وتأمل</span>
+                    <button id="next-dua-btn" class="text-xs text-slate-300 hover:text-ramadan-goldLight transition flex items-center gap-1 cursor-pointer">
+                        <span>التالي</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
+                </div>
+                <p id="dua-text" class="font-serif text-lg sm:text-xl text-white leading-relaxed text-center py-2">
+                    "اللهم بلغنا رمضان لا فاقدين ولا مفقودين، وأعنا فيه على الصيام والقيام وصالح الأعمال."
+                </p>
+            </div>
+
+            <!-- Action Buttons (Mobile & Desktop) -->
+            <div class="flex flex-wrap items-center gap-2 pointer-events-auto w-full lg:w-auto justify-end">
+                <button id="toggle-tasks-btn" class="glass-panel hover:bg-ramadan-gold/20 text-white px-4 py-2.5 rounded-xl flex items-center gap-2 transition text-sm font-medium cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-ramadan-goldLight" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                    </svg>
+                    <span>خطة الاستعداد</span>
+                </button>
+                <button id="reset-camera-btn" class="glass-panel hover:bg-ramadan-gold/20 text-white px-4 py-2.5 rounded-xl flex items-center gap-2 transition text-sm font-medium cursor-pointer" title="إعادة ضبط زاوية الكاميرا">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-ramadan-goldLight" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span class="hidden sm:inline">إعادة الكاميرا</span>
+                </button>
+                <button id="toggle-lights-btn" class="glass-panel hover:bg-ramadan-gold/20 text-white px-4 py-2.5 rounded-xl flex items-center gap-2 transition text-sm font-medium cursor-pointer" title="تبديل إضاءة الفانوس">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-ramadan-goldLight" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                    </svg>
+                    <span class="hidden sm:inline">إضاءة الفانوس</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Side Panel: Preparation Checklist -->
+    <div id="tasks-panel" class="fixed top-0 left-0 h-full w-full sm:w-96 glass-panel z-20 transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col p-6">
+        <div class="flex items-center justify-between border-b border-ramadan-gold/30 pb-4 mb-4">
+            <h2 class="text-xl font-bold text-ramadan-goldLight flex items-center gap-2">
+                <span>قائمة الاستعداد لرمضان</span>
+            </h2>
+            <button id="close-tasks-btn" class="text-slate-300 hover:text-white p-1 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Add Task Input -->
+        <div class="flex gap-2 mb-4">
+            <input type="text" id="new-task-input" placeholder="أضف هدفاً جديداً..." class="flex-1 bg-slate-900/60 border border-ramadan-gold/30 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-ramadan-gold">
+            <button id="add-task-btn" class="bg-ramadan-gold hover:bg-ramadan-goldLight text-ramadan-navy font-bold px-4 py-2 rounded-xl text-sm transition cursor-pointer">إضافة</button>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="mb-4">
+            <div class="flex justify-between text-xs text-slate-300 mb-1">
+                <span>نسبة الإنجاز</span>
+                <span id="progress-text">0%</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                <div id="progress-bar" class="bg-gradient-to-l from-ramadan-gold to-ramadan-goldLight h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Tasks List -->
+        <ul id="tasks-list" class="flex-1 overflow-y-auto custom-scroll space-y-2.5 pr-1">
+            <!-- Populated by JS -->
+        </ul>
+    </div>
+
+    <!-- Custom Interaction Hint -->
+    <div id="interaction-hint" class="fixed top-24 left-1/2 transform -translate-x-1/2 pointer-events-none z-10 text-xs text-ramadan-goldLight/80 bg-black/40 px-4 py-1.5 rounded-full backdrop-blur-sm transition-opacity duration-1000">
+        اسحب بالماوس أو اللمس لتدوير المشهد ثلاثي الأبعاد
+    </div>
+
+    <script>
+        /* ==========================================
+           1. UI DATA & INTERACTIVITY (COUNTDOWN, DUAS, TASKS)
+        ========================================== */
+        
+        // Countdown to approximate Ramadan 2027 (Feb 8, 2027)
+        const targetDate = new Date("2027-02-08T00:00:00").getTime();
+
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const distance = targetDate - now;
+
+            if (distance < 0) {
+                document.getElementById("countdown").innerHTML = "<div class='text-ramadan-goldLight font-bold text-xl'>رمضان مبارك!</div>";
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            document.getElementById("days").innerText = String(days).padStart(2, '0');
+            document.getElementById("hours").innerText = String(hours).padStart(2, '0');
+            document.getElementById("minutes").innerText = String(minutes).padStart(2, '0');
+            document.getElementById("seconds").innerText = String(seconds).padStart(2, '0');
+        }
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+
+        // Duas Carousel
+        const duas = [
+            "اللهم بلغنا رمضان لا فاقدين ولا مفقودين، وأعنا فيه على الصيام والقيام وصالح الأعمال.",
+            "اللهم سلمنا لرمضان، وسلم رمضان لنا، وتسلمه منا متقبلاً يا أرحم الراحمين.",
+            "اللهم أعنا على ذكرك وشكرك وحسن عبادتك، وبارك لنا في أوقاتنا وأعمارنا.",
+            "يا حي يا قيوم برحمتك أستغيث، أصلح لي شأني كله ولا تكلني إلى نفسي طرفة عين.",
+            "اللهم اجعل القرآن ربيع قلوبنا ونور صدورنا وجلاء أحزاننا وذهاب همومنا."
+        ];
+        let currentDuaIndex = 0;
+        const duaTextEl = document.getElementById('dua-text');
+        document.getElementById('next-dua-btn').addEventListener('click', () => {
+            currentDuaIndex = (currentDuaIndex + 1) % duas.length;
+            duaTextEl.style.opacity = '0';
+            setTimeout(() => {
+                duaTextEl.innerText = `"${duas[currentDuaIndex]}"`;
+                duaTextEl.style.opacity = '1';
+            }, 200);
+        });
+
+        // Preparation Checklist Logic
+        const defaultTasks = [
+            { text: "قضاء ما فات من الصيام السابق", done: false },
+            { text: "وضع خطة لختم القرآن الكريم", done: false },
+            { text: "تهيئة القلب بالتوبة والاستغفار", done: false },
+            { text: "التخطيط للصدقة وأعمال الخير", done: false },
+            { text: "تزيين المنزل لاستقبال الشهر الكريم", done: false }
+        ];
+        
+        let tasks = JSON.parse(localStorage.getItem('ramadanTasks')) || defaultTasks;
+        const tasksListEl = document.getElementById('tasks-list');
+        const progressBarEl = document.getElementById('progress-bar');
+        const progressTextEl = document.getElementById('progress-text');
+
+        function renderTasks() {
+            tasksListEl.innerHTML = '';
+            let completedCount = 0;
+            tasks.forEach((task, index) => {
+                if (task.done) completedCount++;
+                const li = document.createElement('li');
+                li.className = "flex items-center justify-between bg-slate-900/50 border border-ramadan-gold/20 rounded-xl p-3 gap-2";
+                li.innerHTML = `
+                    <label class="flex items-center gap-3 cursor-pointer flex-1">
+                        <input type="checkbox" ${task.done ? 'checked' : ''} data-index="${index}" class="w-4 h-4 accent-ramadan-gold rounded cursor-pointer">
+                        <span class="text-sm ${task.done ? 'line-through text-slate-400' : 'text-white'}">${task.text}</span>
+                    </label>
+                    <button data-delete="${index}" class="text-slate-400 hover:text-red-400 transition cursor-pointer p-1" title="حذف">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                `;
+                tasksListEl.appendChild(li);
+            });
+
+            const percent = tasks.length === 0 ? 0 : Math.round((completedCount / tasks.length) * 100);
+            progressBarEl.style.width = percent + '%';
+            progressTextEl.innerText = percent + '%';
+            localStorage.setItem('ramadanTasks', JSON.stringify(tasks));
+        }
+
+        tasksListEl.addEventListener('change', (e) => {
+            if (e.target.type === 'checkbox') {
+                const idx = e.target.getAttribute('data-index');
+                tasks[idx].done = e.target.checked;
+                renderTasks();
+            }
+        });
+
+        tasksListEl.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-delete]');
+            if (btn) {
+                const idx = btn.getAttribute('data-delete');
+                tasks.splice(idx, 1);
+                renderTasks();
+            }
+        });
+
+        document.getElementById('add-task-btn').addEventListener('click', () => {
+            const input = document.getElementById('new-task-input');
+            const val = input.value.trim();
+            if (val) {
+                tasks.push({ text: val, done: false });
+                input.value = '';
+                renderTasks();
+            }
+        });
+
+        // Toggle Side Panel
+        const tasksPanel = document.getElementById('tasks-panel');
+        document.getElementById('toggle-tasks-btn').addEventListener('click', () => {
+            tasksPanel.classList.remove('-translate-x-full');
+        });
+        document.getElementById('close-tasks-btn').addEventListener('click', () => {
+            tasksPanel.classList.add('-translate-x-full');
+        });
+
+        renderTasks();
+
+        // Hide interaction hint after 5 seconds
+        setTimeout(() => {
+            document.getElementById('interaction-hint').style.opacity = '0';
+        }, 5000);
+
+        /* ==========================================
+           2. THREE.JS 3D SCENE IMPLEMENTATION
+        ========================================== */
+        let scene, camera, renderer;
+        let lanternGroup, crescentGroup, starField, lanternLight, lanternCoreMat;
+        let isLightOn = true;
+
+        // Camera Orbit Control Variables (Manual Drag/Touch)
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let targetRotationY = 0;
+        let targetRotationX = 0.15;
+        let currentRotationY = 0;
+        let currentRotationX = 0.15;
+        const cameraRadius = 11;
+
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+
+            // 1. Scene Setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color('#070B19');
+            scene.fog = new THREE.FogExp2('#070B19', 0.035);
+
+            // 2. Camera Setup
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            updateCameraPosition();
+
+            // 3. Renderer Setup
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // 4. Lighting
+            const ambientLight = new THREE.AmbientLight('#1C2541', 1.2);
+            scene.add(ambientLight);
+
+            const moonLight = new THREE.DirectionalLight('#F4D06F', 1.5);
+            moonLight.position.set(8, 12, -5);
+            scene.add(moonLight);
+
+            const rimLight = new THREE.DirectionalLight('#3A506B', 0.8);
+            rimLight.position.set(-10, 5, 10);
+            scene.add(rimLight);
+
+            // 5. Materials
+            const goldMat = new THREE.MeshStandardMaterial({
+                color: '#D4AF37',
+                metalness: 0.85,
+                roughness: 0.25
+            });
+
+            const darkGoldMat = new THREE.MeshStandardMaterial({
+                color: '#997A15',
+                metalness: 0.7,
+                roughness: 0.4
+            });
+
+            const marbleMat = new THREE.MeshStandardMaterial({
+                color: '#111936',
+                metalness: 0.2,
+                roughness: 0.6
+            });
+
+            lanternCoreMat = new THREE.MeshStandardMaterial({
+                color: '#FFD166',
+                emissive: '#FFAA00',
+                emissiveIntensity: 1.5,
+                roughness: 0.2,
+                transparent: true,
+                opacity: 0.9
+            });
+
+            // 6. Build Platform (Circular Islamic Pedestal)
+            const pedestalGeo = new THREE.CylinderGeometry(4.2, 4.8, 0.5, 32);
+            const pedestal = new THREE.Mesh(pedestalGeo, marbleMat);
+            pedestal.position.y = -2.2;
+            pedestal.receiveShadow = true;
+            scene.add(pedestal);
+
+            const goldRingGeo = new THREE.TorusGeometry(4.2, 0.06, 16, 64);
+            const goldRing = new THREE.Mesh(goldRingGeo, goldMat);
+            goldRing.rotation.x = Math.PI / 2;
+            goldRing.position.y = -1.95;
+            scene.add(goldRing);
+
+            // 7. Build Main 3D Ramadan Lantern (Fanous)
+            lanternGroup = new THREE.Group();
+            lanternGroup.position.set(0, -0.3, 0);
+
+            // Base
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.0, 0.4, 8), darkGoldMat);
+            base.position.y = -1.4;
+            lanternGroup.add(base);
+
+            const baseRim = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.1, 8), goldMat);
+            baseRim.position.y = -1.15;
+            lanternGroup.add(baseRim);
+
+            // Glowing Core (Glass)
+            const core = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.55, 1.6, 8), lanternCoreMat);
+            core.position.y = -0.3;
+            lanternGroup.add(core);
+
+            // Lantern Pillars (8 Gold Bars)
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.7, 6), goldMat);
+                pillar.position.set(Math.cos(angle) * 0.68, -0.3, Math.sin(angle) * 0.68);
+                lanternGroup.add(pillar);
+            }
+
+            // Top Dome
+            const topRim = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.78, 0.15, 8), goldMat);
+            topRim.position.y = 0.58;
+            lanternGroup.add(topRim);
+
+            const dome = new THREE.Mesh(new THREE.ConeGeometry(0.85, 0.9, 8), darkGoldMat);
+            dome.position.y = 1.1;
+            lanternGroup.add(dome);
+
+            const topSphere = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 16), goldMat);
+            topSphere.position.y = 1.6;
+            lanternGroup.add(topSphere);
+
+            const handle = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 8, 24), goldMat);
+            handle.position.y = 1.85;
+            lanternGroup.add(handle);
+
+            // Inner Point Light
+            lanternLight = new THREE.PointLight('#FFAE00', 4, 12);
+            lanternLight.position.set(0, -0.3, 0);
+            lanternGroup.add(lanternLight);
+
+            scene.add(lanternGroup);
+
+            // 8. Build 3D Crescent Moon (Hilal)
+            crescentGroup = new THREE.Group();
+            crescentGroup.position.set(3.2, 2.2, -2.5);
+
+            // Creating a sleek crescent using a curved Torus
+            const crescentGeo = new THREE.TorusGeometry(1.1, 0.22, 16, 48, Math.PI * 1.45);
+            const crescentMesh = new THREE.Mesh(crescentGeo, goldMat);
+            crescentMesh.rotation.z = Math.PI * 0.35;
+            crescentGroup.add(crescentMesh);
+
+            // Glowing Star beside Crescent
+            const starGeo = new THREE.OctahedronGeometry(0.28, 0);
+            const starMat = new THREE.MeshStandardMaterial({
+                color: '#F4D06F',
+                emissive: '#FFD166',
+                emissiveIntensity: 0.8
+            });
+            const starMesh = new THREE.Mesh(starGeo, starMat);
+            starMesh.position.set(-0.3, 0.2, 0);
+            crescentGroup.add(starMesh);
+
+            scene.add(crescentGroup);
+
+            // 9. Floating Stars Particle Field
+            const starsGeo = new THREE.BufferGeometry();
+            const starsCount = 700;
+            const posArray = new Float32Array(starsCount * 3);
+
+            for (let i = 0; i < starsCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 45;
+            }
+            starsGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            const starsMat = new THREE.PointsMaterial({
+                size: 0.08,
+                color: '#F4D06F',
+                transparent: true,
+                opacity: 0.8
+            });
+            starField = new THREE.Points(starsGeo, starsMat);
+            scene.add(starField);
+
+            // 10. Event Listeners for Drag/Touch & Controls
+            setupEventListeners(container);
+        }
+
+        function updateCameraPosition() {
+            camera.position.x = cameraRadius * Math.sin(currentRotationY) * Math.cos(currentRotationX);
+            camera.position.y = cameraRadius * Math.sin(currentRotationX) + 0.5;
+            camera.position.z = cameraRadius * Math.cos(currentRotationY) * Math.cos(currentRotationX);
+            camera.lookAt(0, 0, 0);
+        }
+
+        function setupEventListeners(container) {
+            // Mouse Drag
+            container.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const deltaX = e.clientX - previousMousePosition.x;
+                const deltaY = e.clientY - previousMousePosition.y;
+                targetRotationY -= deltaX * 0.006;
+                targetRotationX += deltaY * 0.006;
+                targetRotationX = Math.max(-0.2, Math.min(Math.PI / 2.5, targetRotationX));
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+
+            // Touch Drag (Mobile)
+            container.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchmove', (e) => {
+                if (!isDragging || e.touches.length !== 1) return;
+                const deltaX = e.touches[0].clientX - previousMousePosition.x;
+                const deltaY = e.touches[0].clientY - previousMousePosition.y;
+                targetRotationY -= deltaX * 0.008;
+                targetRotationX += deltaY * 0.008;
+                targetRotationX = Math.max(-0.2, Math.min(Math.PI / 2.5, targetRotationX));
+                previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }, { passive: true });
+
+            window.addEventListener('touchend', () => {
+                isDragging = false;
+            });
+
+            // Window Resize
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            // Reset Camera Button
+            document.getElementById('reset-camera-btn').addEventListener('click', () => {
+                targetRotationY = 0;
+                targetRotationX = 0.15;
+            });
+
+            // Toggle Lantern Light Button
+            document.getElementById('toggle-lights-btn').addEventListener('click', () => {
+                isLightOn = !isLightOn;
+                if (isLightOn) {
+                    lanternLight.intensity = 4;
+                    lanternCoreMat.emissiveIntensity = 1.5;
+                } else {
+                    lanternLight.intensity = 0.2;
+                    lanternCoreMat.emissiveIntensity = 0.1;
+                }
+            });
+        }
+
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsedTime = clock.getElapsedTime();
+
+            // Smooth Camera Orbit Interpolation
+            currentRotationY += (targetRotationY - currentRotationY) * 0.08;
+            currentRotationX += (targetRotationX - currentRotationX) * 0.08;
+            updateCameraPosition();
+
+            // Gentle Lantern Floating & Rotation
+            if (lanternGroup) {
+                lanternGroup.position.y = -0.3 + Math.sin(elapsedTime * 1.2) * 0.15;
+                lanternGroup.rotation.y = elapsedTime * 0.25;
+            }
+
+            // Gentle Flicker Effect on Lantern Light
+            if (isLightOn && lanternLight) {
+                lanternLight.intensity = 3.8 + Math.sin(elapsedTime * 6) * 0.35;
+            }
+
+            // Gentle Crescent Rotation
+            if (crescentGroup) {
+                crescentGroup.position.y = 2.2 + Math.cos(elapsedTime * 0.9) * 0.12;
+                crescentGroup.rotation.y = Math.sin(elapsedTime * 0.4) * 0.2;
+            }
+
+            // Slow Starfield Rotation
+            if (starField) {
+                starField.rotation.y = elapsedTime * 0.02;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Start Application on Window Load
+        window.onload = function() {
+            init3D();
+            animate();
+        };
+    </script>
+</body>
+</html>
